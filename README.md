@@ -3,9 +3,9 @@
 A small backend platform where a user sends a natural-language request,
 an agent decides which tool answers it, and the tool is invoked over the
 **real Model Context Protocol (MCP)** — not a REST endpoint relabeled as
-"MCP". Built as a fresher-scoped, resume-worthy project for backend /
-AI-platform roles (e.g. Cisco's Software Engineer – AI Software &
-Platform).
+"MCP". Built as a resume-worthy project demonstrating backend and
+AI-platform engineering: microservices, real MCP tool orchestration,
+async task processing, and multi-step agent reasoning.
 
 ## 1. Project requirements
 
@@ -92,11 +92,11 @@ so you can see the reasoning path, not just the answer.
 
 | Choice | Why | Alternative considered |
 |---|---|---|
-| **FastAPI** for all 3 HTTP services | async-native, automatic OpenAPI docs, minimal boilerplate — the right size for a fresher project | Flask (no native async), Django (too heavy for 3 small services) |
+| **FastAPI** for all 3 HTTP services | async-native, automatic OpenAPI docs, minimal boilerplate — the right size for a project this scope | Flask (no native async), Django (too heavy for 3 small services) |
 | **`mcp` SDK (official), streamable-HTTP transport** | this is the actual protocol the job description names; streamable-HTTP fits a persistent networked tool server better than stdio, which is built for a client spawning a local subprocess | stdio transport (simpler, but wrong shape for a service other processes call over the network) |
 | **MySQL** | relational data (customers → orders) with real foreign keys and JOINs is exactly what the spec asked to demonstrate | PostgreSQL (equally valid; MySQL matches the assignment) |
 | **Redis** for cache **and** as the RQ broker | one piece of infrastructure serving two purposes keeps the stack small, and it's a realistic pairing (many real systems use Redis for both) | Memcached (cache-only, would need a second broker for jobs anyway) |
-| **RQ** for async jobs | needs only Redis + a worker process; Celery's broker/backend/worker-pool configuration is real complexity a fresher project doesn't need to take on | Celery (more powerful, more moving parts to explain) |
+| **RQ** for async jobs | needs only Redis + a worker process; Celery's broker/backend/worker-pool configuration is real complexity a project this size doesn't need to take on | Celery (more powerful, more moving parts to explain) |
 | **SQLAlchemy Core (not the ORM)** | the queries here are simple and few; Core gives parameterized SQL and pooling without ORM mapping overhead for 3 tables | SQLAlchemy ORM, raw `pymysql` |
 | **Rule-based router by default, LLM tool-use as an opt-in mode (Groq or Claude)** | the whole platform runs and is demoable with zero API keys; the LLM path is there to show real MCP-schema-driven tool selection and chaining when a provider is configured — Groq specifically because its free tier means this is actually runnable without paying anything | LLM-only (would make the project un-runnable without a key) |
 | **Docker Compose, not Kubernetes** | 6 containers on one machine is the actual problem being solved here; k8s solves a different problem (multi-node scheduling) this project doesn't have | Kubernetes / Helm |
@@ -104,7 +104,7 @@ so you can see the reasoning path, not just the answer.
 ## 4. Folder structure
 
 ```
-cisco-ai-agent-platform/
+ai-agent-platform/
 ├── docker-compose.yml
 ├── .env.example
 ├── db/init.sql                  # schema + seed data
@@ -150,24 +150,67 @@ This is the order the project was actually built and verified in:
    for MySQL/Redis/MCP so they run in under a second with no
    infrastructure needed.
 
-## 6. Running it
+## 6. Setup
 
-```bash
-cp .env.example .env
-docker compose up --build
-```
+### Prerequisites
 
-This starts MySQL (seeded from `db/init.sql`), Redis, the MCP tool
-server, the agent service, an RQ worker, and the gateway.
+- Docker and Docker Compose (Docker Desktop on Windows/Mac, or Docker
+  Engine + the Compose plugin on Linux)
+- No local Python, MySQL, or Redis installation needed — everything
+  runs in containers
 
-Then either run the demo script:
+### Steps
 
+1. **Clone the repository and enter it:**
+   ```bash
+   git clone <this-repo-url>
+   cd ai-agent-platform
+   ```
+
+2. **Create your environment file from the template:**
+   ```bash
+   cp .env.example .env
+   ```
+   The defaults work out of the box — `AGENT_MODE=rule_based` needs no
+   API key at all. Leave it as-is for the first run.
+
+3. **Build and start the full stack:**
+   ```bash
+   docker compose up --build
+   ```
+   This builds four service images and starts six containers: MySQL
+   (auto-seeded from `db/init.sql`), Redis, the MCP tool server, the
+   agent service, an RQ worker, and the API gateway. First build takes
+   a few minutes; subsequent runs are much faster thanks to Docker's
+   layer cache.
+
+4. **Wait for a clean startup.** You'll see each service log
+   `Application startup complete`, and MySQL/Redis report `healthy` in
+   the compose output. If anything crashes on first boot, check
+   `docker compose logs <service-name>` — most first-run issues are
+   either a stale port already in use or `.env` not being present yet.
+
+5. **Verify it's up:**
+   ```bash
+   curl http://localhost:8000/health
+   ```
+   Expect `{"status":"ok"}`.
+
+### Using it
+
+**Dashboard (recommended):** open **http://localhost:8000** in a
+browser — a full operator console with a chat interface, order/customer
+lookups, an async report trigger, and live system metrics, all showing
+the agent's tool-call trace as it happens.
+
+**Demo script:**
 ```bash
 bash scripts/demo_requests.sh
 ```
+Walks through every scenario in [section 10](#10-demo-scenarios) in
+order.
 
-or call it directly:
-
+**Direct API call:**
 ```bash
 curl -X POST http://localhost:8000/query \
   -H "Content-Type: application/json" \
@@ -200,10 +243,15 @@ LLM_PROVIDER=anthropic
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-Restart `agent-service` after either. The `/query` response shape is
-identical across all three configurations (same `steps` array) — only
-how those steps get decided changes, which is the point:
-`agent.handle_query` doesn't need to know which strategy produced them.
+Restart the agent service after either change:
+```bash
+docker compose up --build agent-service
+```
+
+The `/query` response shape is identical across all three
+configurations (same `steps` array) — only how those steps get decided
+changes, which is the point: `agent.handle_query` doesn't need to know
+which strategy produced them.
 
 Worth knowing if you switch providers: Claude's tool-use API and the
 OpenAI-compatible format Groq speaks use genuinely different wire
@@ -211,6 +259,13 @@ formats for tool calls (`tool_use`/`tool_result` content blocks vs.
 `tool_calls` on the message plus `role: "tool"` replies) — `llm_planner.py`
 has two separate loop implementations, not one loop with a swapped
 base URL.
+
+### Shutting down
+
+```bash
+docker compose down       # stop and remove containers, keep data
+docker compose down -v    # also wipe the MySQL volume for a clean reseed
+```
 
 ## 7. Running the tests
 
@@ -253,7 +308,7 @@ cd api-gateway      && pip install -r requirements.txt && python -m pytest tests
   One Redis `INCR` per request vs. several; the boundary-burst tradeoff
   is explained in `rate_limit.py` and is acceptable at this scale.
 - **New MCP client connection per tool call, not a pooled/persistent
-  session.** Simpler concurrency story for a fresher project; named in
+  session.** Simpler concurrency story at this scale; named in
   `mcp_client.py` as the first thing to optimize if this went to
   production.
 

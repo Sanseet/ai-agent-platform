@@ -1,8 +1,3 @@
--- Schema for the AI Agent Platform.
--- Kept intentionally small: four tables are enough to demonstrate a real
--- Database Tool (parameterized reads), an async worker writing results,
--- and an audit trail of what the agent did -- without needing a large
--- seed dataset to reason about in an interview.
 
 CREATE TABLE IF NOT EXISTS customers (
     id            INT AUTO_INCREMENT PRIMARY KEY,
@@ -21,9 +16,6 @@ CREATE TABLE IF NOT EXISTS orders (
     FOREIGN KEY (customer_id) REFERENCES customers(id)
 );
 
--- Written by the async worker (RQ job) once a "sales report" request
--- finishes. The agent-service returns a job_id immediately and the client
--- polls for the row to appear / status to flip to 'done'.
 CREATE TABLE IF NOT EXISTS reports (
     job_id        VARCHAR(64) PRIMARY KEY,
     report_type   VARCHAR(64) NOT NULL,
@@ -34,8 +26,6 @@ CREATE TABLE IF NOT EXISTS reports (
     finished_at   DATETIME NULL
 );
 
--- Audit log: every tool call the agent makes, so you can show an
--- interviewer "here's how I'd debug a bad agent decision in production".
 CREATE TABLE IF NOT EXISTS agent_query_log (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     user_query    VARCHAR(500) NOT NULL,
@@ -46,9 +36,6 @@ CREATE TABLE IF NOT EXISTS agent_query_log (
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 12 customers, ~35 orders spread across all four statuses -- enough
--- range that the sales-report summary and customer-order lookups look
--- like a real (if small) business, not a 3-row toy table.
 INSERT INTO customers (name, email) VALUES
     ('Asha Rao', 'asha.rao@example.com'),
     ('Karan Mehta', 'karan.mehta@example.com'),

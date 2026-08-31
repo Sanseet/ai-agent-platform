@@ -1,12 +1,5 @@
 version: "3.9"
 
-# Six containers, one docker network. This is the whole "platform":
-# a gateway, an agent brain, an MCP tool server, a worker for async
-# jobs, and the two stateful pieces (MySQL, Redis) they all share.
-# No Kubernetes, no service mesh, no multi-node anything -- Compose is
-# the right tool for "run these 6 processes together on one machine",
-# which is exactly what a fresher project needs to demonstrate.
-
 services:
   mysql:
     image: mysql:8.0

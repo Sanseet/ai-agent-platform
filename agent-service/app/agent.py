@@ -1,25 +1,3 @@
-"""Orchestrates an agent turn.
-
-Two tool-selection strategies, both able to chain more than one tool call
-per query now:
-
-- rule_based (default): a deterministic router for single-tool queries,
-  plus one hand-written two-step chain for "is this order eligible for a
-  refund/cancellation" questions -- the one query type in this project's
-  domain that genuinely can't be answered from a single tool. It needs
-  the order's *current status* (from MySQL) AND the *policy text* (from
-  the knowledge base) to produce a real answer, and which policy question
-  to ask depends on the status the first call returned. That
-  result-depends-on-previous-result property is what makes this a chain
-  and not just two independent lookups.
-- llm: hands the MCP tool schemas to Claude and lets it run its own
-  multi-turn tool loop (call a tool, see the result, decide whether
-  another call is needed, repeat) up to MAX_AGENT_STEPS.
-
-Both paths return the same shape: an ordered list of ToolSteps plus a
-final natural-language answer, so `handle_query` doesn't need to know
-which strategy produced them.
-"""
 from __future__ import annotations
 
 import json
@@ -32,8 +10,7 @@ from app.tool_executor import call_tool_cached
 
 
 def _template_summary(tool_name: str, result: dict) -> str:
-    """Deterministic, no-LLM-needed phrasing of a single tool result.
-    Used for single-step rule_based queries."""
+   
     if tool_name == "db_get_order_status":
         if not result.get("found"):
             return result.get("message", "Order not found.")
@@ -69,8 +46,7 @@ def _template_summary(tool_name: str, result: dict) -> str:
 
 
 async def _run_eligibility_chain(order_id: int) -> tuple[list[ToolStep], list[bool], str]:
-    """Two-step chain: look up the order, then pick and ask a policy
-    question based on what the order's status turned out to be."""
+    
     steps: list[ToolStep] = []
     cache_hits: list[bool] = []
 

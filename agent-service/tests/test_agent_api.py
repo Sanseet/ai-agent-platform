@@ -1,11 +1,4 @@
-"""These tests exercise the FastAPI app through TestClient, but replace
-the three external dependencies (MCP tool server, MySQL, Redis) with
-fakes/monkeypatches. That keeps them fast and dependency-free while still
-testing the real request -> routing -> response pipeline, which is the
-part of this service most worth testing; a live-MySQL/live-Redis
-integration test is a reasonable next step but needs the docker-compose
-stack running, so it's kept out of the default test run.
-"""
+
 import json
 
 import pytest
@@ -21,8 +14,6 @@ def no_op_audit_log(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_cache(monkeypatch):
-    # Skip Redis entirely for these tests -- cache.py's own behavior
-    # (hashing, TTL) is exercised separately; here we just want it inert.
     async def _get_cached(tool_name, arguments):
         return None
 
@@ -99,9 +90,6 @@ def test_query_search_fallback(monkeypatch, client):
 
 
 def test_query_eligibility_chain_calls_two_tools_in_order(monkeypatch, client):
-    """The interesting new behavior: a single query triggers two tool
-    calls, where the second call's arguments depend on the first call's
-    result (policy_query differs by order status)."""
     calls = []
 
     async def fake_call_tool(name, arguments):
@@ -121,9 +109,6 @@ def test_query_eligibility_chain_calls_two_tools_in_order(monkeypatch, client):
                 }
             )
         if name == "search_knowledge_base":
-            # Because status was "delivered" (not "pending"), agent.py
-            # should ask about cancellation/return policy, not the
-            # cancellation-only or refund-timeline variants.
             assert arguments == {"query": "cancellation and return policy"}
             return json.dumps(
                 {

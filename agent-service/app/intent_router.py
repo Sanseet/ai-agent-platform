@@ -1,15 +1,4 @@
-"""Deterministic, keyword/regex-based tool router.
 
-Why this exists alongside an LLM planner: it makes the agent runnable
-and demoable with zero external API keys, and it makes "the agent's
-decision" fully explainable and unit-testable -- given this input, it
-will always pick this tool, no LLM non-determinism involved. It's also
-a fair baseline to compare the LLM planner against: does routing through
-Claude actually pick better/more flexible tool calls than five regexes?
-(For this project's narrow domain, often not by much -- which is itself
-a useful, honest thing to say in an interview about when an LLM router
-earns its cost.)
-"""
 from __future__ import annotations
 
 import re
@@ -35,13 +24,6 @@ def extract_order_id(user_query: str) -> int | None:
 
 
 def is_eligibility_question(user_query: str) -> bool:
-    """True for questions that need BOTH an order's current status AND
-    policy text to answer -- e.g. "is order 4 eligible for a refund?"
-    can't be answered from db_get_order_status alone (that only says
-    'delivered'; whether that's refundable depends on the cancellation
-    policy) or from search_knowledge_base alone (the policy doc doesn't
-    know this specific order's status). This is the signal `agent.py`
-    uses to run a two-step chain instead of a single tool call."""
     q_lower = user_query.lower()
     return any(kw in q_lower for kw in _ELIGIBILITY_KEYWORDS)
 
@@ -68,7 +50,4 @@ def route(user_query: str) -> RoutedTool:
     if any(kw in q_lower for kw in ("refund", "cancel", "shipping", "policy", "return", "how do i", "account")):
         return RoutedTool("search_knowledge_base", {"query": q})
 
-    # Default: fall back to knowledge-base search rather than failing closed.
-    # A production system might instead ask a clarifying question; keeping
-    # this simple keeps the demo always returning *something* useful.
     return RoutedTool("search_knowledge_base", {"query": q})

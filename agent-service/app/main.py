@@ -40,10 +40,7 @@ async def query(request: QueryRequest) -> AgentResponse:
     response = await agent.handle_query(request.query)
 
     try:
-        # tool_selected records the full chain ("db_get_order_status,
-        # search_knowledge_base" for a 2-step query), not just the final
-        # tool -- that's the part worth being able to see later when
-        # debugging why the agent answered the way it did.
+       
         db.log_agent_query(
             user_query=request.query,
             tool_selected=",".join(step.tool_name for step in response.steps),
@@ -52,9 +49,7 @@ async def query(request: QueryRequest) -> AgentResponse:
             latency_ms=response.latency_ms,
         )
     except Exception:
-        # Audit logging must never take down a user-facing request.
-        # In production this would increment a metric / alert instead of
-        # silently passing.
+       
         pass
 
     return response

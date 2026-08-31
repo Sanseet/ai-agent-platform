@@ -42,14 +42,10 @@ def test_unmatched_query_falls_back_to_search():
 
 
 def test_order_id_takes_priority_over_other_keywords():
-    # "order" + a number should win even if other keywords are present.
     routed = route("order 5 sales status please")
     assert routed.tool_name == "db_get_order_status"
     assert routed.arguments == {"order_id": 5}
 
-
-# --- eligibility-chain detection (used by agent.py to decide whether to
-# run the two-step chain instead of a single route() call) ---
 
 from app.intent_router import extract_order_id, is_eligibility_question
 

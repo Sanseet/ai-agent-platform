@@ -1,10 +1,4 @@
-"""Tests the Database Tool's query logic against a real (in-memory)
-database rather than mocking `run_query` -- that way the tests actually
-catch SQL mistakes, not just "was the function called". SQLite is close
-enough to MySQL for these simple SELECT/JOIN queries; the ENUM column in
-the real schema becomes a plain TEXT column here, which is fine because
-these queries never rely on ENUM validation.
-"""
+
 import app.db as db_module
 import app.tools.database_tool as database_tool
 from sqlalchemy import create_engine, text

@@ -1,6 +1,4 @@
-#!/usr/bin/env bash
-# Realistic demo requests against the running stack (docker compose up).
-# Run from the project root: bash scripts/demo_requests.sh
+
 set -euo pipefail
 
 GATEWAY_URL="http://localhost:8000"

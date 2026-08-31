@@ -1,21 +1,4 @@
-"""LLM-driven tool selection AND chaining, used when AGENT_MODE=llm.
 
-This is the "real" agent path, and it does genuine multi-step
-orchestration: the model sees the MCP tool schemas (discovered at
-runtime via `list_tools()` -- never hand-written here), picks a tool,
-sees that tool's result, and decides for itself whether it needs another
-tool call before it can answer.
-
-Two providers are supported, because Anthropic's API generally needs
-billing configured, and Groq has a genuine free tier -- the practical
-way to actually run this mode without paying for anything. They are NOT
-just a swapped base URL: Claude's tool-use API and the OpenAI-compatible
-format Groq speaks use different wire formats for tool calls (Claude:
-`tool_use`/`tool_result` content blocks; Groq/OpenAI-style:
-`tool_calls` on the message plus `role: "tool"` messages), so each gets
-its own loop below. `run_agent_loop` is the one entry point `agent.py`
-calls; it dispatches to whichever provider is configured.
-"""
 from __future__ import annotations
 
 import json
@@ -39,9 +22,6 @@ _SYSTEM_PROMPT = (
 async def run_agent_loop(
     user_query: str, mcp_tools: list[dict], max_steps: int = 3
 ) -> tuple[list[ToolStep], list[bool], str]:
-    """Returns (steps, cache_hits, final_answer) -- the same shape
-    `agent._run_rule_based` returns, so `agent.handle_query` can treat
-    both strategies identically regardless of which LLM ran it."""
     if settings.LLM_PROVIDER == "groq":
         return await _run_groq_loop(user_query, mcp_tools, max_steps)
     return await _run_anthropic_loop(user_query, mcp_tools, max_steps)

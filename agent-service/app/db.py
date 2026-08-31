@@ -1,12 +1,4 @@
-"""Agent-service's own thin MySQL helper.
 
-This duplicates a few lines from mcp-tool-server/app/db.py rather than
-importing a shared package. In a real microservices setup each service
-has its own repo/deploy pipeline; a shared internal library adds a
-versioning and coordinated-deploy problem that isn't worth taking on for
-20 lines of connection code. Worth naming as a deliberate tradeoff, not
-an oversight, if asked in an interview.
-"""
 from __future__ import annotations
 
 from sqlalchemy import create_engine, text

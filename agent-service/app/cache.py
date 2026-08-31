@@ -1,12 +1,4 @@
-"""Redis-backed cache for tool results.
 
-Only read-only, non-personalized tools are cached (search + metrics).
-`db_get_customer_orders` / `db_get_order_status` are deliberately never
-cached here -- order status changing after a cache hit is the kind of
-stale-read bug that's easy to introduce and annoying to explain away, so
-the cache key logic only cases in the two tools where staleness for
-CACHE_TTL_SECONDS is harmless.
-"""
 from __future__ import annotations
 
 import hashlib

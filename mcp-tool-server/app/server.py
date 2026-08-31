@@ -1,21 +1,4 @@
-"""The actual MCP server.
 
-This is real Model Context Protocol, not a REST endpoint dressed up as
-one: tools are registered with `@mcp.tool()`, their signatures/docstrings
-become the tool schema the protocol advertises, and clients talk to this
-process using the `mcp` SDK, not a hand-rolled request format.
-
-Transport: "streamable-http" rather than the more common stdio.
-stdio is the default in most MCP tutorials because it's built for a
-desktop app spawning a local subprocess (e.g. Claude Desktop). This
-project runs the tool server as its own long-lived container that
-several other services (agent-service, and potentially other agents
-later) can call over the network -- so it needs to be a persistent
-HTTP service, not something spawned per-request. That's the tradeoff:
-streamable-http costs a little more setup than stdio, in exchange for
-the tool server being independently deployable/scalable, which is the
-more realistic shape for a "platform".
-"""
 from mcp.server.fastmcp import FastMCP
 
 from app.config import settings

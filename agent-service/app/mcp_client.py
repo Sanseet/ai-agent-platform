@@ -1,14 +1,3 @@
-"""Thin wrapper around the `mcp` SDK's client for talking to the
-MCP Tool Server.
-
-A new streamable-http connection + session is opened per call rather
-than kept alive across requests. That's the simple, obviously-correct
-choice for a fresher project (no shared-session lifecycle bugs across
-concurrent FastAPI requests to reason about); the cost is a bit of
-connection setup latency per tool call. A production version would keep
-a small pool of long-lived sessions -- worth naming as the next
-optimization in an interview, not worth building here.
-"""
 from __future__ import annotations
 
 from typing import Any
@@ -35,8 +24,6 @@ async def list_tools() -> list[dict]:
 
 
 async def call_tool(name: str, arguments: dict[str, Any]) -> str:
-    """Call an MCP tool and return its result as a JSON text string
-    (that's the shape FastMCP returns for dict-returning tools)."""
     async with streamablehttp_client(settings.MCP_SERVER_URL) as (read, write, _):
         async with ClientSession(read, write) as session:
             await session.initialize()

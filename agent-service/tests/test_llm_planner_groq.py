@@ -1,11 +1,4 @@
-"""Tests the Groq loop's tool-call plumbing (format conversion, the
-multi-turn message sequence, extracting a final answer) against a fake
-Groq client -- no real API key or network call needed. This is the part
-most worth testing here: the OpenAI-compatible wire format (tool_calls
-on the assistant message, role="tool" replies keyed by tool_call_id) is
-easy to get subtly wrong, and a mistake there fails silently as "the
-model just didn't call a tool" rather than a clear error.
-"""
+
 import json
 from types import SimpleNamespace
 
@@ -115,8 +108,7 @@ async def test_groq_loop_respects_max_steps(monkeypatch):
             class completions:
                 @staticmethod
                 def create(**kwargs):
-                    # Always "wants" another tool call -- the loop must
-                    # still stop at max_steps rather than looping forever.
+                   
                     tc = _tool_call("call_x", "search_knowledge_base", {"query": "x"})
                     return _completion(content=None, tool_calls=[tc])
 

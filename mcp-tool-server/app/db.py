@@ -1,12 +1,4 @@
-"""Thin MySQL connection helper.
 
-We use SQLAlchemy's engine + connection pool rather than opening a raw
-pymysql connection per call. In a fresher project it's tempting to skip
-pooling, but it's the one production concern that's genuinely one line
-of extra setup here (SQLAlchemy does it for us) and it's worth being able
-to explain in an interview: "connections are pooled, not opened per
-request".
-"""
 from __future__ import annotations
 
 from sqlalchemy import create_engine, text
@@ -29,13 +21,7 @@ def get_engine() -> Engine:
 
 
 def run_query(sql: str, params: dict | None = None) -> list[dict]:
-    """Run a parameterized SELECT and return rows as plain dicts.
-
-    Every caller in tools/database_tool.py passes a fixed, whitelisted
-    SQL string plus a params dict -- callers never build SQL by string
-    concatenation, so this function is not a general-purpose "run
-    anything" backdoor.
-    """
+   
     engine = get_engine()
     with engine.connect() as conn:
         result = conn.execute(text(sql), params or {})

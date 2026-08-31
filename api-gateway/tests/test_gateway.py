@@ -1,9 +1,4 @@
-"""Tests the gateway's own responsibilities -- auth and rate limiting --
-without a real agent-service or Redis behind it. httpx's outbound call is
-replaced with a small fake client; Redis is replaced with fakeredis so
-the rate limiter's real INCR/EXPIRE logic still runs against something
-real, just not a live server.
-"""
+
 import fakeredis.aioredis
 import pytest
 from fastapi.testclient import TestClient
